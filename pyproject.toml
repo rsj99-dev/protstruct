@@ -13,7 +13,7 @@ license = { file = "LICENSE" }
 keywords = ["protein", "secondary-structure", "q8", "lightgbm", "disulfide", "salt-bridge", "fasta", "alignment"]
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
 ]

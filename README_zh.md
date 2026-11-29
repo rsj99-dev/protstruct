@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="protstruct logo" width="460">
+  <img src="docs/logo.png" alt="protstruct logo" width="460">
 </p>
 
 # protstruct Q8 版 v0.5.0
@@ -9,7 +9,7 @@
 - 版本：`0.5.0`
 - Python：3.8+
 - 核心依赖：NumPy、LightGBM
-- 许可证：GPLv3
+- 许可证：MIT
 
 ## 主要功能
 

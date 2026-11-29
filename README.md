@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="protstruct logo" width="460">
+  <img src="docs/logo.png" alt="protstruct logo" width="460">
 </p>
 
 # protstruct Q8 edition
@@ -9,7 +9,7 @@
 - Version: `0.5.0`
 - Python: 3.8+
 - Core dependencies: NumPy, LightGBM
-- License: GPLv3
+- License: MIT
 
 ## Features
 
