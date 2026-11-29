@@ -2,7 +2,7 @@
 
 功能概览：
     * 读取 FASTA（序列数量不限）；
-    * PSIPRED V4.1 单序列模式预测 α-螺旋、β-折叠与 coil/卷曲（H/E/C）；
+    * LightGBM Q8 模型预测 DSSP 八态二级结构，默认输出 Q8，可选 Q4/Q3；
     * 预测二硫键配对与游离半胱氨酸；
     * 预测盐桥候选（可选读取 PDB 结构验证真实盐桥）；
     * center-star 多序列比对、一致度矩阵与共识序列；
@@ -28,6 +28,7 @@ from .figure import plot_consistency
 from .secondary_structure import SecondaryStructure, predict_secondary_structure
 
 _SEARCH_EXPORTS = {"SearchConfig", "SearchHit", "render_hits", "search_database"}
+_Q8_EXPORTS = {"FeatureExtractor", "Q8Prediction", "Q8Predictor", "Q8_LABELS", "q8_to_q3", "q8_to_q4"}
 
 
 def __getattr__(name):
@@ -36,9 +37,13 @@ def __getattr__(name):
         from . import search as search_module
 
         return getattr(search_module, name)
+    if name in _Q8_EXPORTS:
+        from . import q8 as q8_module
+
+        return getattr(q8_module, name)
     raise AttributeError("module %r has no attribute %r" % (__name__, name))
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 __all__ = [
     "AnalysisConfig",
@@ -46,6 +51,10 @@ __all__ = [
     "ConsistencyReport",
     "ConsistencyScore",
     "FastaError",
+    "FeatureExtractor",
+    "Q8_LABELS",
+    "Q8Prediction",
+    "Q8Predictor",
     "SecondaryStructure",
     "SequenceAnalysis",
     "SequenceRecord",
@@ -59,6 +68,8 @@ __all__ = [
     "parse_fasta_text",
     "plot_consistency",
     "predict_secondary_structure",
+    "q8_to_q3",
+    "q8_to_q4",
     "read_fasta",
     "render_hits",
     "render_consistency_csv",

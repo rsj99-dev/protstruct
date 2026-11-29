@@ -149,7 +149,7 @@ def _predict_disulfides_python(
 
     def is_helix(position: int) -> bool:
         if ss and len(ss) == len(sequence):
-            return ss[position - 1] == "H"
+            return ss[position - 1] in ("H", "G", "I")
         return False
 
     cost_lookup: Dict[Tuple[int, int], float] = {}
@@ -198,7 +198,7 @@ def _disulfide_result_from_pairs(
         separation = second - first
         in_helix = bool(
             ss and len(ss) == len(sequence)
-            and ss[first - 1] == "H" and ss[second - 1] == "H"
+            and ss[first - 1] in ("H", "G", "I") and ss[second - 1] in ("H", "G", "I")
         )
         cost = _pair_cost(separation, in_helix, max_loop)
         score = max(0.05, min(1.0, 1.0 - cost / 3.0))

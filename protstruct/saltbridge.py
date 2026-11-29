@@ -40,7 +40,7 @@ class SaltBridgeCandidate:
 
 
 def _geometry(ss_a: str, ss_b: str, separation: int) -> str:
-    if ss_a == "H" and ss_b == "H":
+    if ss_a in ("H", "G", "I") and ss_b in ("H", "G", "I"):
         if separation == 3:
             return "α-helix i,i+3"
         if separation == 4:
@@ -48,7 +48,7 @@ def _geometry(ss_a: str, ss_b: str, separation: int) -> str:
         if separation == 5:
             return "α-helix i,i+5"
         return "α-helix region"
-    if ss_a == "E" and ss_b == "E":
+    if ss_a in ("E", "B") and ss_b in ("E", "B"):
         return "β-sheet region"
     return "Coil/cross-region (geometry unknown)"
 
@@ -86,13 +86,13 @@ def predict_salt_bridges(
             separation = j - i
             ss_i = ss[i] if ss and len(ss) == length else "C"
             ss_j = ss[j] if ss and len(ss) == length else "C"
-            if ss_i in ("H", "E") and ss_j in ("H", "E"):
+            if ss_i in ("H", "G", "I", "E", "B") and ss_j in ("H", "G", "I", "E", "B"):
                 score = 0.7
             else:
                 score = 0.55
             if 4 <= separation <= 12:
                 score += 0.1
-            if ss_i == "H" and ss_j == "H" and separation in (3, 4):
+            if ss_i in ("H", "G", "I") and ss_j in ("H", "G", "I") and separation in (3, 4):
                 score += 0.15
             if "H" in (residue_i, residue_j):
                 score *= 0.75

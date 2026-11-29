@@ -1,11 +1,9 @@
 # Model data location
 
-The PSIPRED edition does not load prediction weights from `protstruct/data/`.
-The bundled PSIPRED V4.1 weight files are located at:
+The bundled LightGBM Q8 model is located at:
 
 ```text
-third_party/psipred/data/
+protstruct/models/q8_lightweight_ml/
 ```
 
-The Rust inference core reads these files through the path configured by
-`protstruct.psipred_engine`. No additional model download is required.
+No model download is required.

@@ -375,8 +375,8 @@ fn run_disulfide(input: &str, threads: usize) {
                         continue;
                     }
                     let in_helix = ss.len() == sequence.len()
-                        && ss.as_bytes()[positions[first] - 1] == b'H'
-                        && ss.as_bytes()[positions[second] - 1] == b'H';
+                        && matches!(ss.as_bytes()[positions[first] - 1], b'H' | b'G' | b'I')
+                        && matches!(ss.as_bytes()[positions[second] - 1], b'H' | b'G' | b'I');
                     costs[first * count + second] = Some(pair_cost(separation, in_helix, *max_loop));
                 }
             }

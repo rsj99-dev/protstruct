@@ -2,195 +2,121 @@
   <img src="docs/logo.svg" alt="protstruct logo" width="460">
 </p>
 
-# protstruct PSIPRED 版
+# protstruct Q8 版 v0.5.0
 
-`protstruct` 是一套轻量的蛋白质二级结构与一致性分析工具。本版本采用 **PSIPRED V4.1 单序列模式**，将二级结构预测、二硫键配对、盐桥候选识别、多序列比对、二维一致性评分和二级结构数据库检索整合在同一流程中。
+`protstruct` 是轻量的蛋白质二级结构与结构一致性分析工具。v0.5.0 默认使用 **LightGBM DSSP Q8 模型**，支持 Q8/Q4/Q3、二硫键、盐桥、多序列比对、一致性评分、SVG 绘图和二级结构数据库检索。
 
-- 版本：`0.4.0`
+- 版本：`0.5.0`
 - Python：3.8+
-- Python 核心依赖：无
+- 核心依赖：NumPy、LightGBM
 - 许可证：GPLv3
 
 ## 主要功能
 
-- **PSIPRED V4.1 单序列预测**
-  - Rust 实现 `seq2mtx` 伪 PSSM 生成。
-  - `psipred` 两级神经网络与 `psipass2` 平滑。
-  - 支持批量 FASTA 推理，整批序列只加载一次权重。
-  - 输出 H/E/C 三态，β-转角并入 C。
-- **FASTA 输入**
-  - 支持 `.fa`、`.faa` 和 `.fasta`。
-  - 每次比对的序列数量不限。
-  - 自动识别 UTF-8、UTF-16 和 GBK 编码。
-- **结构特征分析**
-  - Rust 批量动态规划二硫键配对，保留 Python 回退。
-  - 基于序列窗口的盐桥候选评分。
-  - 可选用 PDB 同链接触进行结构级核验。
-- **多序列比对**
-  - center-star 策略。
-  - Rust 批量 Needleman–Wunsch 全局比对，BLOSUM62 打分，仿射空位罚分。
-  - 支持 1–64 线程；`0` 表示使用全部可见逻辑核心，最多 64 个。
-  - Rust 核心不可用时自动使用结果一致的 Python 回退。
-- **一致性评分**
-  - 二级结构相同 +1，不同 0。
-  - 二硫键/盐桥特征列对匹配 +0.5。
-  - 允许跨类型匹配，同一比对列对只计一次。
-  - CSV 同时输出总分和总分一致率。
+- **默认 Q8 预测**
+  - 标签顺序：`H G I E B T S C`
+  - 21 残基窗口、751 维特征、LightGBM balanced 多分类。
+  - FASTA-only、CPU-only，不访问网络、PDB、MSA、PSSM 或外部数据库。
+- **可选 Q4/Q3**
+  - Q4：`H/G/I → H`、`E/B → E`、`T → T`、`S/C → C`
+  - Q3：`H/G/I → H`、`E/B → E`、`T/S/C → C`
+- **结构特征**
+  - Rust 批量二硫键配对，Python 回退。
+  - 盐桥候选和可选 PDB 验证。
+- **高性能分析**
+  - Rust center-star Needleman–Wunsch 比对。
+  - 1–64 线程，`0` 自动选择。
+  - Rust SVG 绘图，Python 回退。
 - **数据库检索**
-  - PSIPRED H/E/C 预测、k-mer 预筛和 Smith–Waterman 检索。
-  - Rust 核心完成批量预测、k-mer 预筛、并行比对、过滤和排序。
-  - 未构建检索核心时回退 Python。
-  - 使用缓存路径时，由 Python 管理预测缓存并调用 Rust 候选评分。
-- **英文输出**
-  - CLI、报告、CSV、检索 TSV 和默认 SVG 标签均为英文。
-- **仅输出 SVG**
-  - Rust 绘图后端只生成 SVG。
-  - 不依赖 matplotlib 或 numpy。
+  - Q8 k-mer 预筛和 Smith–Waterman 检索。
 
 ## 安装
-
-在当前目录执行：
 
 ```powershell
 pip install -e .
 ```
 
-PSIPRED V4.1 权重位于：
+模型位于：
 
 ```text
-third_party/psipred/data/
-```
-
-### Rust 组件
-
-Windows 预编译推理程序位于：
-
-```text
-rust/protstruct_psipred/bin/win/protstruct-psipred.exe
-```
-
-Linux 或 macOS 请构建 PSIPRED 推理核心：
-
-```powershell
-cargo build --release --manifest-path rust/protstruct_psipred/Cargo.toml
-```
-
-如需生成 SVG，请构建绘图核心：
-
-```powershell
-cargo build --release --manifest-path rust/protstruct_plot/Cargo.toml
-```
-
-如需完整的 Rust 数据库检索流程，请构建检索核心：
-
-```powershell
-cargo build --release --manifest-path rust/protstruct_search/Cargo.toml
-```
-
-如需加速两两比对和二硫键配对，请构建批量核心：
-
-```powershell
-cargo build --release --manifest-path rust/protstruct_core/Cargo.toml
-```
-
-可通过以下环境变量指定程序路径：
-
-```text
-PROTSTRUCT_PSIPRED_BIN
-PROTSTRUCT_PLOT_BIN
-PROTSTRUCT_SEARCH_BIN
-PROTSTRUCT_CORE_BIN
+protstruct/models/q8_lightweight_ml/
 ```
 
 ## 使用
 
-基本分析：
-
 ```powershell
 protstruct examples/demo.fasta
+protstruct examples/demo.fasta --states 4
+protstruct examples/demo.fasta --states 3
+protstruct examples/demo.fasta --threads 16 --figure consistency.svg
 ```
 
-指定线程数：
+独立 Q8 输出：
 
 ```powershell
-protstruct examples/demo.fasta --threads 16
+protstruct q8 predict input.fasta --out q8_results --states 8 --format all
 ```
 
-独立 GUI 的 **Threads** 输入框提供相同设置，数值限制在 1–64；实际线程数还会受可见逻辑核心数和可用比对任务数限制。Rust 比对会在中心序列与其余序列之间并行，并批量并行二硫键配对；GUI 还会并行执行分析序列的 PSIPRED 预测，并通过检索页独立的 **Threads** 输入框并行执行数据库预测与 Smith–Waterman 评分。
-
-导出报告：
-
-```powershell
-protstruct examples/demo.fasta -f json -o report.json
-```
-
-生成一致性 SVG 和评分 CSV：
-
-```powershell
-protstruct examples/demo.fasta --figure consistency.svg --scores scores.csv
-```
-
-检索序列数据库：
-
-```powershell
-protstruct-search query.fasta database.fasta --top 20 -o hits.tsv
-```
-
-`--figure` 只接受 `.svg`。只提供 `--figure` 或 `--scores` 时，程序会自动推导另一个输出路径。
-
-## Python API
+Python API：
 
 ```python
-from protstruct import analyze_fasta, compute_consistency
-from protstruct.figure import plot_consistency
+from protstruct import predict_secondary_structure
 
-result = analyze_fasta("examples/demo.fasta")
-report = compute_consistency(result)
-plot_consistency(result, report, "consistency.svg")
+q8 = predict_secondary_structure(sequence)
+q4 = predict_secondary_structure(sequence, states=4)
+q3 = predict_secondary_structure(sequence, states=3)
+print(q8.ss, q4.ss, q3.ss)
 ```
 
-## PSIPRED 使用范围
+## 模型性能
 
-本包实现 PSIPRED V4.1 单序列模式，不运行 PSI-BLAST，也不构建 UniRef90 profile，因此预测结果不等同于完整 profile 模式。包内不包含 C/C++ 实现，只在 `third_party/psipred/` 中保留 PSIPRED V4.1 权重。
+训练数据为 641 条 X-ray/Cryo-EM 链、74,803 个残基，按 RCSB 30% 同源簇隔离。
 
-短肽、低复杂度序列、膜蛋白和富含二硫键的蛋白可能出现较大偏差。预测的二硫键和盐桥应结合三维结构或实验证据判断。
+独立测试集：98 条链、11,909 个残基。
 
-## 线程基准
+| 指标 | 结果 |
+|---|---:|
+| Q8 Accuracy | 52.14% |
+| Q8 Macro-F1 | 0.3146 |
+| Q3 Accuracy | 65.14% |
+| Q4 Accuracy | 59.19% |
+| Q4 Macro-F1 | 0.5380 |
+| SOV99 | 84.66 |
+
+CPU 基准：4 线程约 4,293 aa/s，峰值 RSS 约 147 MB，模型约 8.1 MB。
+
+## Rust 核心
+
+保留 0.4.0 的高性能 Rust 对齐、二硫键和 SVG 核心：
 
 ```powershell
-python tests/benchmark_threads.py --sequences 16 --length 1500
+cargo build --release --manifest-path rust/protstruct_core/Cargo.toml
+cargo build --release --manifest-path rust/protstruct_search/Cargo.toml
+cargo build --release --manifest-path rust/protstruct_plot/Cargo.toml
 ```
 
-该脚本比较原始 Python、Rust 1/8/16/64 请求线程和自动线程模式，内存峰值包含
-Python 父进程与 Rust 核心子进程。
-
-## 测试
-
-```powershell
-python -m unittest discover -s tests -v
-```
-
-共 45 个测试用例。图相关用例需要 Rust `protstruct-plot` 程序，否则自动跳过；批量核心或检索核心不可用时，对应 Rust 用例也会跳过。
-
-## 目录结构
+环境变量：
 
 ```text
-software/
-├── protstruct/                  # Python 分析包
-├── rust/
-│   ├── protstruct_psipred/      # Rust PSIPRED 推理
-│   ├── protstruct_plot/         # 零依赖 SVG 绘图
-│   ├── protstruct_search/       # Rust 批量预测与完整检索
-│   └── protstruct_core/         # Rust 批量比对与二硫键核心
-├── third_party/psipred/         # PSIPRED V4.1 权重与许可证
-├── examples/demo.fasta
-├── tests/
-├── README.md                    # 英文文档
-├── README_zh.md                 # 中文文档
-├── CHANGELOG_v0.3.0_vs_v0.2.0.txt
-└── CHANGELOG_v0.4.0_vs_v0.3.0.txt
+PROTSTRUCT_CORE_BIN
+PROTSTRUCT_SEARCH_BIN
+PROTSTRUCT_PLOT_BIN
+PROTSTRUCT_PYTHON
+PROTSTRUCT_SOFTWARE_DIR
 ```
 
-## 许可证
+## 训练
 
-PSIPRED 由 David T. Jones 等开发，采用 GPLv3。许可证见 `third_party/psipred/LICENSE`。本软件包整体按 GPLv3 分发。
+训练集和脚本独立放在 `../training_q8/`：
+
+```powershell
+python training_q8/train.py `
+  --splits training_q8/data_v2/splits `
+  --out software/protstruct/models/q8_lightweight_ml `
+  --report training_q8/reports/v2_training `
+  --threads 4 --trees 300
+```
+
+## 局限
+
+这是轻量 MVP，不是高精度 Q8 预测器。I 类召回率仍很低，B 类表现较弱。预测结果用于家族级结构模式观察和候选筛选，不应解释为残基级精确结构注释。

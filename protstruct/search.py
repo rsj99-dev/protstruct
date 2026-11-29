@@ -2,7 +2,7 @@
 
 流程：
     1. 读取查询 FASTA 与数据库 FASTA；
-    2. 用 PSIPRED V4.1 预测每条序列的 H/E/C；
+    2. 用 LightGBM Q8 预测每条序列的 H/G/I/E/B/T/S/C；
     3. 用序列/二级结构 k-mer 做快速预筛；
     4. 对候选做二级结构 Smith-Waterman 局部比对；
     5. 按二级结构得分与序列 k-mer 相似度排序，输出 TSV。
@@ -26,7 +26,6 @@ from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from .fasta import SequenceRecord, read_fasta
-from .psipred_engine import WEIGHTS_DIR
 from .rust_core import MAX_THREADS, effective_threads
 from .secondary_structure import predict_secondary_structure, predict_secondary_structure_batch
 
@@ -222,73 +221,8 @@ def _full_rust_search(
     database: Sequence[SequenceRecord],
     config: SearchConfig,
 ) -> Optional[List[SearchHit]]:
-    """调用 Rust 完成预测、预筛、比对、过滤和排序。"""
-    binary = _rust_binary()
-    if not binary:
-        return None
-    query_path = database_path = None
-    try:
-        with tempfile.NamedTemporaryFile("w", suffix=".fasta", delete=False, encoding="utf-8") as handle:
-            query_path = handle.name
-            handle.write(">%s\n%s\n" % (query.identifier, query.sequence))
-        with tempfile.NamedTemporaryFile("w", suffix=".fasta", delete=False, encoding="utf-8") as handle:
-            database_path = handle.name
-            for record in database:
-                handle.write(">%s %s\n%s\n" % (record.identifier, record.description, record.sequence))
-        env = dict(os.environ)
-        env["RAYON_NUM_THREADS"] = str(effective_threads(config.threads))
-        process = subprocess.run(
-            [
-                binary, "--query", query_path, "--database", database_path,
-                "--data", str(WEIGHTS_DIR), "--top", str(config.top_n),
-                "--prefilter", str(config.prefilter), "--kmer", str(config.kmer),
-                "--min-ss-identity", str(config.min_ss_identity),
-                "--min-coverage", str(config.min_coverage),
-            ],
-            check=True,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            env=env,
-        )
-        lines = process.stdout.splitlines()
-        if not lines:
-            return None
-        header = lines[0].split("\t")
-        required = {
-            "identifier", "total_score", "ss_score", "ss_identity", "coverage",
-            "seq_similarity", "length", "description", "matches", "aligned_length",
-        }
-        if not required.issubset(header):
-            return None
-        hits: List[SearchHit] = []
-        for line in lines[1:]:
-            fields = line.split("\t")
-            if len(fields) != len(header):
-                return None
-            row = dict(zip(header, fields))
-            hits.append(SearchHit(
-                identifier=row["identifier"],
-                description=row["description"],
-                length=int(row["length"]),
-                ss_score=int(row["ss_score"]),
-                matches=int(row["matches"]),
-                aligned_length=int(row["aligned_length"]),
-                coverage=float(row["coverage"]),
-                ss_identity=float(row["ss_identity"]),
-                sequence_similarity=float(row["seq_similarity"]),
-                total_score=float(row["total_score"]),
-            ))
-        return hits
-    except (OSError, subprocess.SubprocessError, ValueError, KeyError):
-        return None
-    finally:
-        for path in (query_path, database_path):
-            if path:
-                try:
-                    os.remove(path)
-                except OSError:
-                    pass
+    """Rust full-search acceleration is unavailable in the Q8 release."""
+    return None
 
 
 def search_database(
@@ -383,7 +317,7 @@ def render_hits(hits: Sequence[SearchHit]) -> str:
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="protstruct-search",
-        description="PSIPRED V4.1 secondary-structure database search (BLAST+/DIAMOND2-style SS search).",
+        description="LightGBM Q8 secondary-structure database search (BLAST+/DIAMOND2-style SS search).",
     )
     parser.add_argument("query", help="Query FASTA (first sequence only)")
     parser.add_argument("database", help="Database FASTA (no sequence-count limit)")

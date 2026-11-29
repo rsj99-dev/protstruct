@@ -4,20 +4,23 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "protstruct"
-version = "0.4.0"
-description = "PSIPRED V4.1 protein secondary-structure prediction, disulfide and salt-bridge analysis, multiple-sequence alignment, consistency scoring, and database search"
+version = "0.5.0"
+description = "LightGBM Q8/Q4/Q3 protein secondary-structure prediction, disulfide and salt-bridge analysis, multiple-sequence alignment, consistency scoring, and database search"
 readme = "README.md"
 requires-python = ">=3.8"
 authors = [{ name = "rsj99-dev", email = "rsj99@126.com" }]
 license = { file = "LICENSE" }
-keywords = ["protein", "secondary-structure", "psipred", "disulfide", "salt-bridge", "fasta", "alignment"]
+keywords = ["protein", "secondary-structure", "q8", "lightgbm", "disulfide", "salt-bridge", "fasta", "alignment"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
     "Operating System :: OS Independent",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
 ]
-dependencies = []
+dependencies = ["numpy>=1.21", "lightgbm>=4.0"]
+
+[project.optional-dependencies]
+q8-training = ["scikit-learn>=1.0", "joblib>=1.0"]
 
 [project.scripts]
 protstruct = "protstruct.cli:main"
@@ -30,4 +33,4 @@ Repository = "https://github.com/rsj99-dev/protstruct"
 include = ["protstruct*"]
 
 [tool.setuptools.package-data]
-protstruct = ["data/*"]
+protstruct = ["data/*", "q8/*.json", "models/q8_lightweight_ml/*"]

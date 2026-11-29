@@ -180,7 +180,7 @@ def render_text(result: AnalysisResult) -> str:
             if result.config.threads == 0
             else "%d configured (%d active)" % (result.config.threads, effective_threads(result.config.threads))
         ),
-        "SS method  : PSIPRED V4.1 (single-sequence, H/E/C)",
+        "SS method  : LightGBM Q8 (21 aa, 751 features; output %d-state)" % result.items[0].secondary_structure.mode,
         "Alignment  : center-star + Needleman-Wunsch (BLOSUM62, affine gaps)",
         "Structure  : %s" % ("PDB: %s" % result.config.pdb_path if result.config.pdb_path else "No PDB (sequence-level disulfide/salt-bridge prediction)"),
         thin,
@@ -216,7 +216,7 @@ def render_text(result: AnalysisResult) -> str:
         lines.append(_render_sequence_details(item, index))
         lines.append("")
     lines.append(thin)
-    lines.append("3. Multiple-sequence alignment (H=helix E=sheet C=coil; * identical : similar . gap)")
+    lines.append("3. Multiple-sequence alignment (Q8: H G I E B T S C; * identical : similar . gap)")
     lines.append(thin)
     lines.append(_render_alignment(result))
     lines.append("")
@@ -243,7 +243,7 @@ def render_markdown(result: AnalysisResult) -> str:
         if result.config.threads == 0
         else "%d configured (%d active)" % (result.config.threads, effective_threads(result.config.threads))
     ))
-    lines.append("- Secondary structure: PSIPRED V4.1 (single-sequence, H/E/C)")
+    lines.append("- Secondary structure: LightGBM Q8 (21 aa, 751 features; output %d-state)" % result.items[0].secondary_structure.mode)
     lines.append("- Alignment: center-star + Needleman-Wunsch (BLOSUM62)")
     lines.append("")
     lines.append("## 1. Sequence overview")
@@ -331,7 +331,7 @@ def render_json(result: AnalysisResult) -> str:
     payload = {
         "source": result.source,
         "method": {
-            "secondary_structure": "PSIPRED V4.1 neural network (single-sequence mode)",
+            "secondary_structure": "LightGBM Q8 (21 aa, 751 features)",
             "alignment": "center-star + Needleman-Wunsch (BLOSUM62, affine gap)",
         },
         "config": {
@@ -339,6 +339,7 @@ def render_json(result: AnalysisResult) -> str:
             "min_helix": result.config.min_helix,
             "min_sheet": result.config.min_sheet,
             "min_turn": result.config.min_turn,
+            "states": result.config.states,
             "min_disulfide_separation": result.config.min_disulfide_separation,
             "salt_bridge_window": result.config.salt_bridge_window,
             "salt_bridge_min_separation": result.config.salt_bridge_min_separation,

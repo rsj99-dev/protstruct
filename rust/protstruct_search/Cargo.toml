@@ -1,12 +1,11 @@
 [package]
 name = "protstruct-search"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
-description = "Batch PSIPRED prediction and parallel secondary-structure search core for protstruct"
+description = "Parallel secondary-structure candidate scorer for protstruct Q8"
 license = "GPL-3.0-or-later"
 
 [dependencies]
-protstruct-psipred = { path = "../protstruct_psipred" }
 rayon = "1.10"
 
 [profile.release]

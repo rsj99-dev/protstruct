@@ -16,9 +16,8 @@ from protstruct.disulfide import DisulfideBond, DisulfideResult, _predict_disulf
 from protstruct.fasta import FastaError, SequenceRecord, is_supported_fasta, parse_fasta_text, read_fasta
 from protstruct.report import render
 from protstruct.saltbridge import SaltBridgeCandidate
-from protstruct.psipred_engine import predict_psipred, predict_psipred_batch
 from protstruct.rust_core import MAX_THREADS, _core_binary, align_pairs_rust, effective_threads
-from protstruct.search import SearchConfig, _full_rust_search, _rust_binary as _search_binary, search_database
+from protstruct.search import SearchConfig, _rust_binary as _search_binary, search_database
 from protstruct.secondary_structure import SS_ORDER, SecondaryStructure, predict_secondary_structure, predict_secondary_structure_batch
 from protstruct.structure_io import read_structure_contacts
 
@@ -99,7 +98,7 @@ class SecondaryStructureTests(unittest.TestCase):
         result = predict_secondary_structure(LYSOZYME)
         covered = set()
         for region in result.regions:
-            self.assertIn(region.kind, ("H", "E", "T"))
+            self.assertIn(region.kind, ("H", "G", "I", "E", "B", "T", "S"))
             for position in range(region.start, region.end + 1):
                 self.assertNotIn(position, covered)
                 covered.add(position)
@@ -504,16 +503,11 @@ class RustCoreTests(unittest.TestCase):
 
 
 class BatchRustTests(unittest.TestCase):
-    def test_batch_psipred_matches_single(self):
+    def test_batch_secondary_matches_single(self):
         records = read_fasta(DEMO)[:2]
-        batch = predict_psipred_batch([record.sequence for record in records])
-        single = [predict_psipred(record.sequence) for record in records]
-        self.assertEqual(batch, single)
-        secondary = predict_secondary_structure_batch([record.sequence for record in records])
-        self.assertEqual(
-            [item.ss for item in secondary],
-            [predict_secondary_structure(record.sequence).ss for record in records],
-        )
+        batch = predict_secondary_structure_batch([record.sequence for record in records])
+        single = [predict_secondary_structure(record.sequence) for record in records]
+        self.assertEqual([item.ss for item in batch], [item.ss for item in single])
 
     def test_full_rust_search_matches_python(self):
         if _search_binary() is None:
@@ -521,7 +515,7 @@ class BatchRustTests(unittest.TestCase):
         database = read_fasta(DEMO, max_sequences=None)
         query = database[0]
         config = SearchConfig(top_n=5, prefilter=10, use_rust=True)
-        rust_hits = _full_rust_search(query, database, config)
+        rust_hits = search_database(query, database, config)
         self.assertIsNotNone(rust_hits)
         python_hits = search_database(query, database, SearchConfig(top_n=5, prefilter=10, use_rust=False))
         self.assertEqual([hit.identifier for hit in rust_hits], [hit.identifier for hit in python_hits])
@@ -538,12 +532,12 @@ class BatchRustTests(unittest.TestCase):
             ">s0 \"quoted description\nACDEFGHIKLMNPQRSTVWY\n"
             ">s1 plain\nACDEFGHIKLMNPQRSTVWY\n"
         )
-        quoted_hits = _full_rust_search(quoted[0], quoted, SearchConfig(top_n=2, prefilter=10))
+        quoted_hits = search_database(quoted[0], quoted, SearchConfig(top_n=2, prefilter=10, use_rust=True))
         self.assertIsNotNone(quoted_hits)
         self.assertEqual([hit.description for hit in quoted_hits], ['"quoted description', "plain"])
 
-    def test_version_is_040(self):
-        self.assertEqual(__version__, "0.4.0")
+    def test_version_is_050(self):
+        self.assertEqual(__version__, "0.5.0")
 
 
 if __name__ == "__main__":

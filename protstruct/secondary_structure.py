@@ -1,19 +1,18 @@
-"""基于 PSIPRED V4.1（单序列模式）的 H/E/C 三态预测。
-
-PSIPRED 的 ``seq2mtx`` 先生成单序列伪 PSSM，再由 ``psipred`` 和
-``psipass2`` 两级神经网络输出 H/E/C；β-转角并入 coil/卷曲（C）。
-完整 PSI-BLAST/UniRef90 profile 模式需要外部大型数据库，本包默认不启用。
-"""
+"""基于 LightGBM Q8 模型的二级结构预测，支持 Q8/Q4/Q3 输出。"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Sequence
+from functools import lru_cache
+from typing import Dict, List, Optional, Sequence
 
-from .psipred_engine import predict_psipred, predict_psipred_batch
+import numpy as np
 
-SS_NAMES = {"H": "α-helix", "E": "β-sheet", "C": "Coil (including β-turn)"}
-SS_ORDER = ("H", "E", "C")
+from .q8.alphabet import Q3_LABELS, Q4_LABELS, Q8_LABELS, Q8_NAMES
+from .q8.predictor import Q8Prediction, Q8Predictor
+
+SS_NAMES = dict(Q8_NAMES)
+SS_ORDER = Q8_LABELS
 
 
 @dataclass
@@ -39,9 +38,17 @@ class SecondaryStructure:
     sequence: str
     ss: str
     regions: List[Region] = field(default_factory=list)
+    mode: int = 8
+    probabilities: Optional[np.ndarray] = None
+    confidence: Optional[np.ndarray] = None
+    raw_q8: Optional[str] = None
+
+    @property
+    def state_order(self):
+        return {8: Q8_LABELS, 4: Q4_LABELS, 3: Q3_LABELS}[self.mode]
 
     def counts(self) -> Dict[str, int]:
-        result = {kind: 0 for kind in SS_ORDER}
+        result = {kind: 0 for kind in self.state_order}
         for char in self.ss:
             result[char] = result.get(char, 0) + 1
         return result
@@ -63,7 +70,6 @@ class SecondaryStructure:
 
 
 def _clean_runs(chars: List[str], kind: str, min_length: int) -> None:
-    """把过短的 H/E 区段降级为无规卷曲。"""
     index = 0
     total = len(chars)
     while index < total:
@@ -93,61 +99,87 @@ def _regions_from_chars(chars: Sequence[str]) -> List[Region]:
     return regions
 
 
+@lru_cache(maxsize=8)
+def _predictor(threads: int = 4, model_dir: Optional[str] = None) -> Q8Predictor:
+    return Q8Predictor(model_dir=model_dir, threads=threads)
+
+
+def _selected_states(prediction: Q8Prediction, states: int) -> str:
+    if states == 8:
+        return prediction.q8
+    if states == 4:
+        return prediction.q4
+    if states == 3:
+        return prediction.q3
+    raise ValueError("states must be 8, 4, or 3")
+
+
+def _postprocess(
+    sequence: str,
+    prediction: Q8Prediction,
+    states: int,
+    min_helix: int,
+    min_sheet: int,
+) -> SecondaryStructure:
+    ss = _selected_states(prediction, states)
+    chars = list(ss)
+    for index, residue in enumerate(sequence.upper()):
+        if residue == "P":
+            chars[index] = "C"
+    _clean_runs(chars, "H", min_helix)
+    _clean_runs(chars, "E", min_sheet)
+    ss = "".join(chars)
+    return SecondaryStructure(
+        sequence=sequence,
+        ss=ss,
+        regions=_regions_from_chars(chars),
+        mode=states,
+        probabilities=prediction.probabilities,
+        confidence=prediction.confidence,
+        raw_q8=prediction.raw_q8,
+    )
+
+
 def predict_secondary_structure(
     sequence: str,
     min_helix: int = 4,
     min_sheet: int = 3,
     min_turn: int = 3,
-    engine: str = "psipred",
+    engine: str = "q8",
+    states: int = 8,
+    threads: int = 4,
+    model_dir: Optional[str] = None,
 ) -> SecondaryStructure:
-    """预测单条序列的二级结构（H/E/C）。
-
-    默认 engine="psipred" 使用 PSIPRED V4.1 单序列模式；
-    需要完整 PSI-BLAST profile 时，可将预计算的 mtx 传入 PSIPRED 命令行。
-    min_helix/min_sheet 用于过滤过短的螺旋/折叠区段，min_turn 保留兼容。
-    """
+    """预测单条序列，默认输出 Q8；可选 Q4/Q3。"""
+    del min_turn
     sequence = sequence.upper()
     if not sequence:
-        return SecondaryStructure("", "", [])
-    if engine.lower() not in ("psipred", "psipred_single", "psipred_v4", "psipred4"):
-        raise ValueError("Unknown secondary-structure engine: %s (this build provides PSIPRED only)" % engine)
-    return _postprocess_secondary_structure(sequence, predict_psipred(sequence), min_helix, min_sheet)
-
-
-def _postprocess_secondary_structure(
-    sequence: str,
-    ss: str,
-    min_helix: int = 4,
-    min_sheet: int = 3,
-) -> SecondaryStructure:
-    """对 Rust 原始 H/E/C 输出执行与单序列模式一致的后处理。"""
-    if not sequence:
-        return SecondaryStructure("", "", [])
-    chars = list(ss)
-    # 脯氨酸在主链构象上不适合位于 α-螺旋内部
-    for index, residue in enumerate(sequence):
-        if residue == "P":
-            chars[index] = "C"
-    _clean_runs(chars, "H", min_helix)
-    _clean_runs(chars, "E", min_sheet)
-
-    ss = "".join(chars)
-    return SecondaryStructure(sequence=sequence, ss=ss, regions=_regions_from_chars(chars))
+        return SecondaryStructure("", "", [], mode=states)
+    if engine.lower() != "q8":
+        raise ValueError("Only the LightGBM Q8 engine is available in protstruct v0.5.0")
+    prediction = _predictor(threads, model_dir).predict(sequence)
+    return _postprocess(sequence, prediction, states, min_helix, min_sheet)
 
 
 def predict_secondary_structure_batch(
     sequences: Sequence[str],
     min_helix: int = 4,
     min_sheet: int = 3,
+    min_turn: int = 3,
+    states: int = 8,
+    threads: int = 4,
+    model_dir: Optional[str] = None,
 ) -> List[SecondaryStructure]:
-    """批量预测并后处理多条序列，Rust 权重只加载一次。"""
+    """批量预测，模型只加载一次。"""
+    del min_turn
     cleaned = [sequence.upper() for sequence in sequences]
     if any(not sequence for sequence in cleaned):
-        raise ValueError("PSIPRED V4.1 requires non-empty sequences.")
-    states = predict_psipred_batch(cleaned)
+        raise ValueError("Q8 prediction requires non-empty sequences.")
+    predictor = _predictor(threads, model_dir)
+    predictions = [predictor.predict(sequence) for sequence in cleaned]
     return [
-        _postprocess_secondary_structure(sequence, state, min_helix, min_sheet)
-        for sequence, state in zip(cleaned, states)
+        _postprocess(sequence, prediction, states, min_helix, min_sheet)
+        for sequence, prediction in zip(cleaned, predictions)
     ]
 
 

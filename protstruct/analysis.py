@@ -21,6 +21,7 @@ class AnalysisConfig:
     min_helix: int = 4
     min_sheet: int = 3
     min_turn: int = 3
+    states: int = 8
     min_disulfide_separation: int = 4
     salt_bridge_window: int = 25
     salt_bridge_min_separation: int = 4
@@ -94,6 +95,8 @@ def analyze_records(
         [record.sequence for record in records],
         min_helix=config.min_helix,
         min_sheet=config.min_sheet,
+        states=config.states,
+        threads=thread_count,
     )
     disulfide_results = predict_disulfides_batch([
         (record.sequence, secondary.ss, config.min_disulfide_separation, 120)
