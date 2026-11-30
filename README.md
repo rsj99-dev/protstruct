@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="protstruct logo" width="460">
+  <img src="docs/logo.png" alt="protstruct logo" width="460">
 </p>
 
 # protstruct Q8 edition v0.6.0
