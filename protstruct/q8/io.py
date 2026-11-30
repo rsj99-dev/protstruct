@@ -74,7 +74,7 @@ def render_json(predictions: Sequence[Q8Prediction], identifiers: Sequence[str],
                     "state_pred": selected[position],
                     "confidence": float(prediction.confidence[position]),
                     "probabilities": {
-                        label: float(prediction.probabilities[position, index])
+                        label: float(prediction.probabilities[position][index])
                         for index, label in enumerate(Q8_LABELS)
                     },
                 }
@@ -83,7 +83,7 @@ def render_json(predictions: Sequence[Q8Prediction], identifiers: Sequence[str],
         })
     payload = {
         "tool": "protstruct",
-        "model": "q8_lightweight_ml",
+        "model": metadata.get("model", "q8_tiny_tcn"),
         "model_version": metadata.get("model_version"),
         "label_scheme": "DSSP-8",
         "label_order": list(Q8_LABELS),

@@ -180,7 +180,7 @@ def render_text(result: AnalysisResult) -> str:
             if result.config.threads == 0
             else "%d configured (%d active)" % (result.config.threads, effective_threads(result.config.threads))
         ),
-        "SS method  : LightGBM Q8 (21 aa, 751 features; output %d-state)" % result.items[0].secondary_structure.mode,
+        "SS method  : Tiny-TCN Q8 (20-aa one-hot; output %d-state)" % result.items[0].secondary_structure.mode,
         "Alignment  : center-star + Needleman-Wunsch (BLOSUM62, affine gaps)",
         "Structure  : %s" % ("PDB: %s" % result.config.pdb_path if result.config.pdb_path else "No PDB (sequence-level disulfide/salt-bridge prediction)"),
         thin,
@@ -243,7 +243,7 @@ def render_markdown(result: AnalysisResult) -> str:
         if result.config.threads == 0
         else "%d configured (%d active)" % (result.config.threads, effective_threads(result.config.threads))
     ))
-    lines.append("- Secondary structure: LightGBM Q8 (21 aa, 751 features; output %d-state)" % result.items[0].secondary_structure.mode)
+    lines.append("- Secondary structure: Tiny-TCN Q8 (20-aa one-hot; output %d-state)" % result.items[0].secondary_structure.mode)
     lines.append("- Alignment: center-star + Needleman-Wunsch (BLOSUM62)")
     lines.append("")
     lines.append("## 1. Sequence overview")
@@ -331,7 +331,7 @@ def render_json(result: AnalysisResult) -> str:
     payload = {
         "source": result.source,
         "method": {
-            "secondary_structure": "LightGBM Q8 (21 aa, 751 features)",
+            "secondary_structure": "Tiny-TCN Q8 (20-aa one-hot)",
             "alignment": "center-star + Needleman-Wunsch (BLOSUM62, affine gap)",
         },
         "config": {

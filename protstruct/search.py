@@ -2,7 +2,7 @@
 
 流程：
     1. 读取查询 FASTA 与数据库 FASTA；
-    2. 用 LightGBM Q8 预测每条序列的 H/G/I/E/B/T/S/C；
+    2. 用 Tiny-TCN Q8 预测每条序列的 H/G/I/E/B/T/S/C；
     3. 用序列/二级结构 k-mer 做快速预筛；
     4. 对候选做二级结构 Smith-Waterman 局部比对；
     5. 按二级结构得分与序列 k-mer 相似度排序，输出 TSV。
@@ -317,7 +317,7 @@ def render_hits(hits: Sequence[SearchHit]) -> str:
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="protstruct-search",
-        description="LightGBM Q8 secondary-structure database search (BLAST+/DIAMOND2-style SS search).",
+        description="Tiny-TCN Q8 secondary-structure database search (BLAST+/DIAMOND2-style SS search).",
     )
     parser.add_argument("query", help="Query FASTA (first sequence only)")
     parser.add_argument("database", help="Database FASTA (no sequence-count limit)")

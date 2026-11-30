@@ -1,0 +1,315 @@
+{
+  "dataset": {
+    "path": "D:\\2级结构比对软件\\psipred_version\\training_q8\\data_v3\\splits\\test.jsonl",
+    "sha256": "50befb997004865cead8a2662070da254920ac1678203226d4742f4654d89d81",
+    "chains": 276,
+    "residues": 32035,
+    "min_length": 32,
+    "max_length": 521,
+    "scope": "protstruct held-out test; SPOT training-overlap not audited"
+  },
+  "protocol": {
+    "device": "CPU",
+    "threads": 4,
+    "repeats": 3,
+    "timing_scope": "process startup + imports + input + model loading + SS inference",
+    "memory_scope": "sampled peak sum of worker and descendant process RSS",
+    "sampling_interval_seconds": 0.01,
+    "task_scope": "secondary structure only; SPOT regression heads not run",
+    "primary_f1": "residue-pooled macro-F1"
+  },
+  "environment": {
+    "python": "3.8.20 (default, Oct  3 2024, 15:19:54) [MSC v.1929 64 bit (AMD64)]",
+    "platform": "Windows-10-10.0.26100-SP0",
+    "cpu_count": 16,
+    "spot1d": {
+      "backend": "PyTorch JIT CPU ensemble (3 classification models)",
+      "torch_version": "2.4.1+cu121",
+      "elapsed_seconds": 75.6309843
+    },
+    "protstruct": {
+      "backend": "Rust Tiny-TCN CPU",
+      "core_binary": "D:\\2级结构比对软件\\psipred_version\\software\\protstruct\\bin\\protstruct-core.exe",
+      "model_version": "0.6.0",
+      "elapsed_seconds": 0.7507619
+    }
+  },
+  "runtime": {
+    "spot1d": {
+      "wall_seconds": [
+        101.5572621,
+        86.48015699999999,
+        76.20003329999997
+      ],
+      "wall_median_seconds": 86.48015699999999,
+      "inference_seconds": 75.6309843,
+      "peak_rss_mib": [
+        850.96875,
+        851.05078125,
+        855.6484375
+      ],
+      "peak_rss_median_mib": 851.05078125
+    },
+    "protstruct": {
+      "wall_seconds": [
+        1.0265480999999999,
+        0.9969728000000089,
+        0.9779752999999971
+      ],
+      "wall_median_seconds": 0.9969728000000089,
+      "inference_seconds": 0.7507619,
+      "peak_rss_mib": [
+        43.8359375,
+        44.17578125,
+        44.39453125
+      ],
+      "peak_rss_median_mib": 44.17578125
+    }
+  },
+  "metrics": {
+    "protstruct": {
+      "q8_native": {
+        "accuracy": 0.5421257999063525,
+        "macro_f1": 0.3083834063639442,
+        "weighted_f1": 0.5281498839546376,
+        "per_class": {
+          "H": {
+            "precision": 0.6962291973878239,
+            "recall": 0.7652234313498495,
+            "f1": 0.729097727774101,
+            "support": 12957,
+            "predicted_count": 14241
+          },
+          "G": {
+            "precision": 0.1539424280350438,
+            "recall": 0.11431226765799256,
+            "f1": 0.13119999999999998,
+            "support": 1076,
+            "predicted_count": 799
+          },
+          "I": {
+            "precision": 0.05405405405405406,
+            "recall": 0.10526315789473684,
+            "f1": 0.07142857142857144,
+            "support": 171,
+            "predicted_count": 333
+          },
+          "B": {
+            "precision": 0.04878048780487805,
+            "recall": 0.02702702702702703,
+            "f1": 0.034782608695652174,
+            "support": 296,
+            "predicted_count": 164
+          },
+          "E": {
+            "precision": 0.5369760479041916,
+            "recall": 0.5860153569678157,
+            "f1": 0.5604249667994688,
+            "support": 6121,
+            "predicted_count": 6680
+          },
+          "T": {
+            "precision": 0.3423782920989625,
+            "recall": 0.38567575666766557,
+            "f1": 0.36273957158962794,
+            "support": 3337,
+            "predicted_count": 3759
+          },
+          "S": {
+            "precision": 0.2718855218855219,
+            "recall": 0.12258064516129032,
+            "f1": 0.1689772430028773,
+            "support": 2635,
+            "predicted_count": 1188
+          },
+          "C": {
+            "precision": 0.4323547526175323,
+            "recall": 0.3869900771775083,
+            "f1": 0.4084165616212547,
+            "support": 5442,
+            "predicted_count": 4871
+          }
+        }
+      },
+      "q3_native": {
+        "accuracy": 0.6638988606211955,
+        "macro_f1": 0.6412275473033464,
+        "weighted_f1": 0.6622461104251828,
+        "per_class": {
+          "H": {
+            "precision": 0.7103363039094517,
+            "recall": 0.7687975218248381,
+            "f1": 0.7384116036109137,
+            "support": 14204,
+            "predicted_count": 15373
+          },
+          "E": {
+            "precision": 0.5432495616598481,
+            "recall": 0.5793984728066075,
+            "f1": 0.5607420254882739,
+            "support": 6417,
+            "predicted_count": 6844
+          },
+          "C": {
+            "precision": 0.6752902831533917,
+            "recall": 0.5808656036446469,
+            "f1": 0.6245290128108515,
+            "support": 11414,
+            "predicted_count": 9818
+          }
+        }
+      },
+      "q3_derived_from_q8": {
+        "accuracy": 0.6638988606211955,
+        "macro_f1": 0.6412275473033464,
+        "weighted_f1": 0.6622461104251828,
+        "per_class": {
+          "H": {
+            "precision": 0.7103363039094517,
+            "recall": 0.7687975218248381,
+            "f1": 0.7384116036109137,
+            "support": 14204,
+            "predicted_count": 15373
+          },
+          "E": {
+            "precision": 0.5432495616598481,
+            "recall": 0.5793984728066075,
+            "f1": 0.5607420254882739,
+            "support": 6417,
+            "predicted_count": 6844
+          },
+          "C": {
+            "precision": 0.6752902831533917,
+            "recall": 0.5808656036446469,
+            "f1": 0.6245290128108515,
+            "support": 11414,
+            "predicted_count": 9818
+          }
+        }
+      },
+      "protein_mean_accuracy_q3": 0.6619454970881373
+    },
+    "spot1d": {
+      "q8_native": {
+        "accuracy": 0.6365537693148119,
+        "macro_f1": 0.3410273706350163,
+        "weighted_f1": 0.6031311629692906,
+        "per_class": {
+          "H": {
+            "precision": 0.7618196265395312,
+            "recall": 0.8879370224589025,
+            "f1": 0.8200577354859403,
+            "support": 12957,
+            "predicted_count": 15102
+          },
+          "G": {
+            "precision": 0.4601226993865031,
+            "recall": 0.06970260223048327,
+            "f1": 0.12106537530266344,
+            "support": 1076,
+            "predicted_count": 163
+          },
+          "I": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 171,
+            "predicted_count": 0
+          },
+          "B": {
+            "precision": 0.75,
+            "recall": 0.04054054054054054,
+            "f1": 0.07692307692307693,
+            "support": 296,
+            "predicted_count": 16
+          },
+          "E": {
+            "precision": 0.6717024041585445,
+            "recall": 0.6755432118934814,
+            "f1": 0.6736173332247292,
+            "support": 6121,
+            "predicted_count": 6156
+          },
+          "T": {
+            "precision": 0.47953216374269003,
+            "recall": 0.3440215762661073,
+            "f1": 0.4006281626243238,
+            "support": 3337,
+            "predicted_count": 2394
+          },
+          "S": {
+            "precision": 0.4715261958997722,
+            "recall": 0.07855787476280834,
+            "f1": 0.1346779440468445,
+            "support": 2635,
+            "predicted_count": 439
+          },
+          "C": {
+            "precision": 0.42627173213135866,
+            "recall": 0.6082322675486953,
+            "f1": 0.5012493374725524,
+            "support": 5442,
+            "predicted_count": 7765
+          }
+        }
+      },
+      "q3_native": {
+        "accuracy": 0.7497736850319963,
+        "macro_f1": 0.728725432352587,
+        "weighted_f1": 0.7489152198504405,
+        "per_class": {
+          "H": {
+            "precision": 0.8295251056514577,
+            "recall": 0.8153337088144185,
+            "f1": 0.822368187466714,
+            "support": 14204,
+            "predicted_count": 13961
+          },
+          "E": {
+            "precision": 0.7382126652199645,
+            "recall": 0.5831385382577529,
+            "f1": 0.6515758314469791,
+            "support": 6417,
+            "predicted_count": 5069
+          },
+          "C": {
+            "precision": 0.6686658977316416,
+            "recall": 0.7618713860171719,
+            "f1": 0.7122322781440681,
+            "support": 11414,
+            "predicted_count": 13005
+          }
+        }
+      },
+      "q3_derived_from_q8": {
+        "accuracy": 0.7484314031528017,
+        "macro_f1": 0.7287065298452641,
+        "weighted_f1": 0.7461214815366825,
+        "per_class": {
+          "H": {
+            "precision": 0.7964624959056665,
+            "recall": 0.8559560687130385,
+            "f1": 0.8251382809053581,
+            "support": 14204,
+            "predicted_count": 15265
+          },
+          "E": {
+            "precision": 0.6842190537913156,
+            "recall": 0.6580956833411251,
+            "f1": 0.6709031694336325,
+            "support": 6417,
+            "predicted_count": 6172
+          },
+          "C": {
+            "precision": 0.7166446499339498,
+            "recall": 0.6654108988960925,
+            "f1": 0.6900781391968017,
+            "support": 11414,
+            "predicted_count": 10598
+          }
+        }
+      },
+      "protein_mean_accuracy_q3": 0.747127676892554
+    }
+  }
+}

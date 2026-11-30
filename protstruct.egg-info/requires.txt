@@ -1,0 +1,12 @@
+
+[legacy-lightgbm]
+numpy>=1.21
+lightgbm>=4.0
+scikit-learn>=1.0
+joblib>=1.0
+
+[q8-training]
+torch>=2.4
+numpy>=1.21
+scikit-learn>=1.0
+joblib>=1.0

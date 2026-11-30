@@ -2,7 +2,7 @@
 
 功能概览：
     * 读取 FASTA（序列数量不限）；
-    * LightGBM Q8 模型预测 DSSP 八态二级结构，默认输出 Q8，可选 Q4/Q3；
+    * Tiny-TCN Q8 模型预测 DSSP 八态二级结构，默认输出 Q8，可选 Q4/Q3；
     * 预测二硫键配对与游离半胱氨酸；
     * 预测盐桥候选（可选读取 PDB 结构验证真实盐桥）；
     * center-star 多序列比对、一致度矩阵与共识序列；
@@ -28,7 +28,7 @@ from .figure import plot_consistency
 from .secondary_structure import SecondaryStructure, predict_secondary_structure
 
 _SEARCH_EXPORTS = {"SearchConfig", "SearchHit", "render_hits", "search_database"}
-_Q8_EXPORTS = {"FeatureExtractor", "Q8Prediction", "Q8Predictor", "Q8_LABELS", "q8_to_q3", "q8_to_q4"}
+_Q8_EXPORTS = {"FeatureExtractor", "MultiscaleFeatureExtractor", "Q8Prediction", "Q8Predictor", "Q8_LABELS", "q8_to_q3", "q8_to_q4"}
 
 
 def __getattr__(name):
@@ -43,7 +43,7 @@ def __getattr__(name):
         return getattr(q8_module, name)
     raise AttributeError("module %r has no attribute %r" % (__name__, name))
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 __all__ = [
     "AnalysisConfig",
@@ -52,6 +52,7 @@ __all__ = [
     "ConsistencyScore",
     "FastaError",
     "FeatureExtractor",
+    "MultiscaleFeatureExtractor",
     "Q8_LABELS",
     "Q8Prediction",
     "Q8Predictor",

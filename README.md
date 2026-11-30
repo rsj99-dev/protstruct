@@ -1,22 +1,22 @@
 <p align="center">
-  <img src="docs/logo.png" alt="protstruct logo" width="460">
+  <img src="docs/logo.svg" alt="protstruct logo" width="460">
 </p>
 
-# protstruct Q8 edition
+# protstruct Q8 edition v0.6.0
 
-`protstruct` is a lightweight protein secondary-structure and consistency-analysis toolkit. Version 0.5.0 uses a **LightGBM DSSP Q8 model** and supports Q8/Q4/Q3 output, disulfide pairing, salt-bridge candidates, multiple-sequence alignment, consistency scoring, SVG plotting, and secondary-structure database search.
+`protstruct` is a lightweight protein secondary-structure and consistency-analysis toolkit. Version 0.6.0 uses a **Tiny-TCN DSSP Q8 model** with Rust CPU inference and a pure-Python standard-library fallback. It supports Q8/Q4/Q3 output, disulfide pairing, salt-bridge candidates, multiple-sequence alignment, consistency scoring, SVG plotting, and secondary-structure database search.
 
-- Version: `0.5.0`
+- Version: `0.6.0`
 - Python: 3.8+
-- Core dependencies: NumPy, LightGBM
+- Runtime dependencies: none (Python standard library; optional prebuilt Rust binary)
 - License: MIT
 
 ## Features
 
 - **Default Q8 prediction**
   - Labels: `H G I E B T S C`
-  - 21-residue window, 751 features, LightGBM balanced multiclass.
-  - FASTA-only, CPU-only, no network/PDB/MSA/PSSM/external database access.
+  - 20-aa one-hot input, three dilated residual convolution blocks, 49,416 parameters.
+  - FASTA-only, CPU-only, no NumPy/PyTorch/network/PDB/MSA/PSSM/external database access.
 - **Optional Q4/Q3 output**
   - Q4: `H/G/I → H`, `E/B → E`, `T → T`, `S/C → C`
   - Q3: `H/G/I → H`, `E/B → E`, `T/S/C → C`
@@ -39,7 +39,7 @@ pip install -e .
 The trained model is included under:
 
 ```text
-protstruct/models/q8_lightweight_ml/
+protstruct/models/q8_tiny_tcn/
 ```
 
 ## Usage
@@ -70,20 +70,19 @@ print(q8.ss, q4.ss, q3.ss)
 
 ## Model performance
 
-Training used 641 X-ray/Cryo-EM chains and 74,803 residues with RCSB 30% cluster isolation.
-
-Independent test set: 98 chains, 11,909 residues.
+Training used 1,255 chains and 151,778 residues from data_v3; validation used 269 chains and test used 276 chains.
 
 | Metric | Result |
 |---|---:|
-| Q8 Accuracy | 52.14% |
-| Q8 Macro-F1 | 0.3146 |
-| Q3 Accuracy | 65.14% |
-| Q4 Accuracy | 59.19% |
-| Q4 Macro-F1 | 0.5380 |
-| SOV99 | 84.66 |
+| Q8 Accuracy | 54.21% |
+| Q8 Macro-F1 | 0.308383 |
+| Q3 Accuracy | 66.39% |
+| Q4 Accuracy | 60.49% |
+| Standard SOV8 (residue-weighted) | 59.4526 |
 
-CPU benchmark: about 4,293 aa/s with 4 threads, peak RSS about 147 MB, model about 8.1 MB.
+The v0.5.0 LightGBM model is retained as a historical artifact and is no longer the default engine.
+
+Rust CPU benchmark on the fixed 98-chain A test workload: about 47,727 aa/s with 4 threads, peak Python RSS about 28 MB, model payload about 0.20 MB.
 
 ## Rust components
 
@@ -110,11 +109,9 @@ PROTSTRUCT_SOFTWARE_DIR
 Training data and scripts are kept separately in `../training_q8/`:
 
 ```powershell
-python training_q8/train.py `
-  --splits training_q8/data_v2/splits `
-  --out software/protstruct/models/q8_lightweight_ml `
-  --report training_q8/reports/v2_training `
-  --threads 4 --trees 300
+python training_q8/neural_v3/train.py --model tiny_tcn --threads 4 --seed 42
+python training_q8/neural_v3/evaluate.py --model tiny_tcn --threads 4
+python training_q8/neural_v3/export_tiny_tcn.py
 ```
 
 ## Limitations

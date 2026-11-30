@@ -536,8 +536,8 @@ class BatchRustTests(unittest.TestCase):
         self.assertIsNotNone(quoted_hits)
         self.assertEqual([hit.description for hit in quoted_hits], ['"quoted description', "plain"])
 
-    def test_version_is_050(self):
-        self.assertEqual(__version__, "0.5.0")
+    def test_version_is_060(self):
+        self.assertEqual(__version__, "0.6.0")
 
 
 if __name__ == "__main__":

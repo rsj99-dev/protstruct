@@ -30,6 +30,23 @@ def validate_feature_metadata(metadata: dict, extractor_metadata: dict) -> None:
         expected = metadata.get(key, False) if key == "include_dipeptides" else metadata.get(key)
         if expected != extractor_metadata.get(key):
             raise ValueError("Feature metadata mismatch: %s" % key)
+    if metadata.get("feature_schema_version") == "2.0":
+        for key in ("groups", "windows", "feature_config_sha256", "base_feature_config_sha256", "block_dimensions",
+                    "full_n_features", "selected_feature_indices", "selection_ratio", "feature_names", "feature_sources"):
+            if metadata.get(key) != extractor_metadata.get(key):
+                raise ValueError("Feature metadata mismatch: %s" % key)
+
+
+def validate_tiny_tcn_metadata(metadata: dict) -> None:
+    expected = {"model": "q8_tiny_tcn", "model_type": "tiny_tcn", "model_version": "0.6.0",
+                "input": "20-aa one-hot", "input_alphabet": "ACDEFGHIKLMNPQRSTVWY",
+                "n_classes": 8, "n_blocks": 3, "hidden_channels": 64, "kernel_size": 5,
+                "model_file": "model.bin"}
+    for key, value in expected.items():
+        if metadata.get(key) != value:
+            raise ValueError("Tiny-TCN metadata mismatch: %s" % key)
+    if metadata.get("dilations") != [1, 2, 4]:
+        raise ValueError("Tiny-TCN metadata mismatch: dilations")
 
 
 def model_summary(metadata: dict) -> Dict[str, object]:
@@ -39,4 +56,6 @@ def model_summary(metadata: dict) -> Dict[str, object]:
         "label_scheme": metadata.get("label_scheme"),
         "n_features": metadata.get("n_features"),
         "radius": metadata.get("radius"),
+        "model_name": metadata.get("model_name"),
+        "framework": metadata.get("framework"),
     }

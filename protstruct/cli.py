@@ -18,7 +18,7 @@ from .report import render
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="protstruct",
-        description="LightGBM Q8 protein secondary-structure and multi-sequence alignment tool: default 8-state output, optional 4-state or 3-state, disulfides and salt bridges.",
+        description="Tiny-TCN Q8 protein secondary-structure and multi-sequence alignment tool: default 8-state output, optional 4-state or 3-state, disulfides and salt bridges.",
         formatter_class=argparse.RawTextHelpFormatter,
     )
     parser.add_argument("fasta", nargs="?", help="Input FASTA file (.fa/.faa/.fasta; sequence count unlimited)")

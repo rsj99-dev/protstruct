@@ -1,6 +1,7 @@
 //! 批量两两比对与二硫键配对核心。
 
 use std::cmp::Ordering;
+use std::fs::File;
 use std::io::{self, Read};
 use std::process;
 use std::sync::atomic::{AtomicUsize, Ordering as AtomicOrdering};
@@ -399,6 +400,142 @@ fn run_disulfide(input: &str, threads: usize) {
     }
 }
 
+struct TinyTcnBlock {
+    conv_weight: Vec<f32>,
+    conv_bias: Vec<f32>,
+    skip_weight: Option<Vec<f32>>,
+    skip_bias: Option<Vec<f32>>,
+}
+
+struct TinyTcnModel {
+    blocks: Vec<TinyTcnBlock>,
+    head_weight: Vec<f32>,
+    head_bias: Vec<f32>,
+    input_channels: usize,
+    hidden_channels: usize,
+    classes: usize,
+}
+
+fn read_f32s(reader: &mut impl Read, count: usize) -> Result<Vec<f32>, String> {
+    let mut bytes = vec![0u8; count * 4];
+    reader.read_exact(&mut bytes).map_err(|error| format!("read model weights: {}", error))?;
+    Ok(bytes.chunks_exact(4).map(|chunk| f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]])).collect())
+}
+
+fn load_tiny_tcn(path: &str) -> Result<TinyTcnModel, String> {
+    let mut reader = File::open(path).map_err(|error| format!("open model: {}", error))?;
+    let mut magic = [0u8; 8];
+    reader.read_exact(&mut magic).map_err(|error| format!("read model magic: {}", error))?;
+    if &magic != b"PSTCN01\0" {
+        return Err("invalid Tiny-TCN model magic".to_string());
+    }
+    let mut header = [0u8; 16];
+    reader.read_exact(&mut header).map_err(|error| format!("read model header: {}", error))?;
+    let values: Vec<u32> = header.chunks_exact(4).map(|chunk| u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]])).collect();
+    let (n_blocks, input_channels, hidden_channels, classes) = (values[0] as usize, values[1] as usize, values[2] as usize, values[3] as usize);
+    if n_blocks != 3 || input_channels != 20 || hidden_channels != 64 || classes != 8 {
+        return Err("unsupported Tiny-TCN model dimensions".to_string());
+    }
+    let mut blocks = Vec::with_capacity(n_blocks);
+    for block_index in 0..n_blocks {
+        let in_channels = if block_index == 0 { input_channels } else { hidden_channels };
+        let conv_weight = read_f32s(&mut reader, hidden_channels * in_channels * 5)?;
+        let conv_bias = read_f32s(&mut reader, hidden_channels)?;
+        let (skip_weight, skip_bias) = if block_index == 0 {
+            (Some(read_f32s(&mut reader, hidden_channels * input_channels)?), Some(read_f32s(&mut reader, hidden_channels)?))
+        } else {
+            (None, None)
+        };
+        blocks.push(TinyTcnBlock { conv_weight, conv_bias, skip_weight, skip_bias });
+    }
+    let head_weight = read_f32s(&mut reader, classes * hidden_channels)?;
+    let head_bias = read_f32s(&mut reader, classes)?;
+    Ok(TinyTcnModel { blocks, head_weight, head_bias, input_channels, hidden_channels, classes })
+}
+
+fn conv1d(input: &[Vec<f32>], weight: &[f32], bias: &[f32], out_channels: usize, in_channels: usize, kernel: usize, dilation: usize) -> Vec<Vec<f32>> {
+    let length = input.first().map(|channel| channel.len()).unwrap_or(0);
+    let padding = dilation * (kernel / 2);
+    let mut output = vec![vec![0.0f32; length]; out_channels];
+    for out_channel in 0..out_channels {
+        for position in 0..length {
+            let mut value = bias[out_channel];
+            for in_channel in 0..in_channels {
+                for kernel_index in 0..kernel {
+                    let source = position as isize - padding as isize + kernel_index as isize * dilation as isize;
+                    if source >= 0 && (source as usize) < length {
+                        let weight_index = ((out_channel * in_channels + in_channel) * kernel) + kernel_index;
+                        value += input[in_channel][source as usize] * weight[weight_index];
+                    }
+                }
+            }
+            output[out_channel][position] = value;
+        }
+    }
+    output
+}
+
+fn tiny_tcn_forward(model: &TinyTcnModel, sequence: &[u8]) -> Vec<Vec<f32>> {
+    const ORDER: &[u8] = b"ACDEFGHIKLMNPQRSTVWY";
+    let length = sequence.len();
+    let mut x = vec![vec![0.0f32; length]; model.input_channels];
+    for (position, residue) in sequence.iter().enumerate() {
+        if let Some(index) = ORDER.iter().position(|value| value == &residue.to_ascii_uppercase()) {
+            x[index][position] = 1.0;
+        }
+    }
+    for (block_index, block) in model.blocks.iter().enumerate() {
+        let convolved = conv1d(&x, &block.conv_weight, &block.conv_bias, model.hidden_channels, x.len(), 5, 1 << block_index);
+        let skip = if let Some(weight) = &block.skip_weight {
+            conv1d(&x, weight, block.skip_bias.as_ref().unwrap(), model.hidden_channels, x.len(), 1, 1)
+        } else {
+            x.clone()
+        };
+        let mut next = vec![vec![0.0f32; length]; model.hidden_channels];
+        for out_channel in 0..model.hidden_channels {
+            for position in 0..length {
+                next[out_channel][position] = (convolved[out_channel][position] + skip[out_channel][position]).max(0.0);
+            }
+        }
+        x = next;
+    }
+    let logits = conv1d(&x, &model.head_weight, &model.head_bias, model.classes, model.hidden_channels, 1, 1);
+    let mut probabilities = vec![vec![0.0f32; model.classes]; length];
+    for position in 0..length {
+        let maximum = (0..model.classes).map(|class| logits[class][position]).fold(f32::NEG_INFINITY, f32::max);
+        let total: f32 = (0..model.classes).map(|class| (logits[class][position] - maximum).exp()).sum();
+        for class in 0..model.classes {
+            probabilities[position][class] = (logits[class][position] - maximum).exp() / total;
+        }
+    }
+    probabilities
+}
+
+fn run_q8(input: &str, model: &TinyTcnModel, threads: usize) {
+    let records: Vec<(usize, Vec<u8>)> = input.lines().map(|line| {
+        let fields: Vec<&str> = line.split('\t').collect();
+        if fields.len() != 2 {
+            fail("q8 rows must be: index sequence");
+        }
+        (fields[0].parse().unwrap_or_else(|_| fail("invalid q8 index")), fields[1].to_ascii_uppercase().into_bytes())
+    }).collect();
+    let results: Vec<(usize, Vec<Vec<f32>>)> = parallel_map(&records, threads, |(index, sequence)| (*index, tiny_tcn_forward(model, sequence)));
+    let mut ordered = results;
+    ordered.sort_by_key(|record| record.0);
+    for (index, probabilities) in ordered {
+        for (position, row) in probabilities.iter().enumerate() {
+            print!("{}\t{}\t", index, position);
+            for (class, value) in row.iter().enumerate() {
+                if class + 1 == row.len() {
+                    println!("{:.9}", value);
+                } else {
+                    print!("{:.9}\t", value);
+                }
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -431,6 +568,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut mode = String::new();
     let mut requested_threads = 0usize;
+    let mut model_path = String::new();
     let mut index = 0;
     while index < args.len() {
         match args[index].as_str() {
@@ -438,8 +576,12 @@ fn main() {
                 requested_threads = args[index + 1].parse().unwrap_or_else(|_| fail("invalid --threads value"));
                 index += 2;
             }
+            "--model" if index + 1 < args.len() => {
+                model_path = args[index + 1].clone();
+                index += 2;
+            }
             "--help" | "-h" => {
-                println!("usage: protstruct-core <align|disulfide> [--threads N] < input.tsv");
+                println!("usage: protstruct-core <align|disulfide|q8> [--threads N] [--model model.bin] < input.tsv");
                 return;
             }
             value if mode.is_empty() => {
@@ -457,6 +599,13 @@ fn main() {
     match mode.as_str() {
         "align" => run_alignment(&input, threads),
         "disulfide" => run_disulfide(&input, threads),
-        _ => fail("usage: protstruct-core <align|disulfide> [--threads N] < input.tsv"),
+        "q8" => {
+            if model_path.is_empty() {
+                fail("q8 mode requires --model model.bin");
+            }
+            let model = load_tiny_tcn(&model_path).unwrap_or_else(|error| fail(&error));
+            run_q8(&input, &model, threads);
+        }
+        _ => fail("usage: protstruct-core <align|disulfide|q8> [--threads N] [--model model.bin] < input.tsv"),
     }
 }

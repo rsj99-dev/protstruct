@@ -1,12 +1,10 @@
-"""基于 LightGBM Q8 模型的二级结构预测，支持 Q8/Q4/Q3 输出。"""
+"""基于 Tiny-TCN Q8 模型的二级结构预测，支持 Q8/Q4/Q3 输出。"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Dict, List, Optional, Sequence
-
-import numpy as np
 
 from .q8.alphabet import Q3_LABELS, Q4_LABELS, Q8_LABELS, Q8_NAMES
 from .q8.predictor import Q8Prediction, Q8Predictor
@@ -39,8 +37,8 @@ class SecondaryStructure:
     ss: str
     regions: List[Region] = field(default_factory=list)
     mode: int = 8
-    probabilities: Optional[np.ndarray] = None
-    confidence: Optional[np.ndarray] = None
+    probabilities: Optional[Sequence[Sequence[float]]] = None
+    confidence: Optional[Sequence[float]] = None
     raw_q8: Optional[str] = None
 
     @property
@@ -156,7 +154,7 @@ def predict_secondary_structure(
     if not sequence:
         return SecondaryStructure("", "", [], mode=states)
     if engine.lower() != "q8":
-        raise ValueError("Only the LightGBM Q8 engine is available in protstruct v0.5.0")
+        raise ValueError("Only the Tiny-TCN Q8 engine is available in protstruct v0.6.0")
     prediction = _predictor(threads, model_dir).predict(sequence)
     return _postprocess(sequence, prediction, states, min_helix, min_sheet)
 

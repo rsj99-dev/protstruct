@@ -1,22 +1,22 @@
 <p align="center">
-  <img src="docs/logo.png" alt="protstruct logo" width="460">
+  <img src="docs/logo.svg" alt="protstruct logo" width="460">
 </p>
 
-# protstruct Q8 版 v0.5.0
+# protstruct Q8 版 v0.6.0
 
-`protstruct` 是轻量的蛋白质二级结构与结构一致性分析工具。v0.5.0 默认使用 **LightGBM DSSP Q8 模型**，支持 Q8/Q4/Q3、二硫键、盐桥、多序列比对、一致性评分、SVG 绘图和二级结构数据库检索。
+`protstruct` 是轻量的蛋白质二级结构与结构一致性分析工具。v0.6.0 默认使用 **Tiny-TCN DSSP Q8 模型**，由 Rust 在 CPU 上推理，并提供纯 Python 标准库回退；支持 Q8/Q4/Q3、二硫键、盐桥、多序列比对、一致性评分、SVG 绘图和二级结构数据库检索。
 
-- 版本：`0.5.0`
+- 版本：`0.6.0`
 - Python：3.8+
-- 核心依赖：NumPy、LightGBM
+- 运行依赖：无（仅 Python 标准库；可选预编译 Rust 二进制）
 - 许可证：MIT
 
 ## 主要功能
 
 - **默认 Q8 预测**
   - 标签顺序：`H G I E B T S C`
-  - 21 残基窗口、751 维特征、LightGBM balanced 多分类。
-  - FASTA-only、CPU-only，不访问网络、PDB、MSA、PSSM 或外部数据库。
+  - 20 种氨基酸 one-hot 输入，3 层带残差的膨胀卷积，共 49,416 个参数。
+  - FASTA-only、CPU-only，不依赖 NumPy/PyTorch，不访问网络、PDB、MSA、PSSM 或外部数据库。
 - **可选 Q4/Q3**
   - Q4：`H/G/I → H`、`E/B → E`、`T → T`、`S/C → C`
   - Q3：`H/G/I → H`、`E/B → E`、`T/S/C → C`
@@ -39,7 +39,7 @@ pip install -e .
 模型位于：
 
 ```text
-protstruct/models/q8_lightweight_ml/
+protstruct/models/q8_tiny_tcn/
 ```
 
 ## 使用
@@ -70,20 +70,19 @@ print(q8.ss, q4.ss, q3.ss)
 
 ## 模型性能
 
-训练数据为 641 条 X-ray/Cryo-EM 链、74,803 个残基，按 RCSB 30% 同源簇隔离。
-
-独立测试集：98 条链、11,909 个残基。
+训练集来自 data_v3：train 1,255 条链、151,778 个残基；validation 269 条；test 276 条。
 
 | 指标 | 结果 |
 |---|---:|
-| Q8 Accuracy | 52.14% |
-| Q8 Macro-F1 | 0.3146 |
-| Q3 Accuracy | 65.14% |
-| Q4 Accuracy | 59.19% |
-| Q4 Macro-F1 | 0.5380 |
-| SOV99 | 84.66 |
+| Q8 Accuracy | 54.21% |
+| Q8 Macro-F1 | 0.308383 |
+| Q3 Accuracy | 66.39% |
+| Q4 Accuracy | 60.49% |
+| 标准 SOV8（残基加权） | 59.4526 |
 
-CPU 基准：4 线程约 4,293 aa/s，峰值 RSS 约 147 MB，模型约 8.1 MB。
+v0.5.0 LightGBM 模型作为历史产物保留，不再是默认引擎。
+
+Rust CPU 基准（固定 A test 98 条链）：4 线程约 47,727 aa/s，Python 峰值 RSS 约 28 MB，模型权重约 0.20 MB。
 
 ## Rust 核心
 
@@ -110,11 +109,9 @@ PROTSTRUCT_SOFTWARE_DIR
 训练集和脚本独立放在 `../training_q8/`：
 
 ```powershell
-python training_q8/train.py `
-  --splits training_q8/data_v2/splits `
-  --out software/protstruct/models/q8_lightweight_ml `
-  --report training_q8/reports/v2_training `
-  --threads 4 --trees 300
+python training_q8/neural_v3/train.py --model tiny_tcn --threads 4 --seed 42
+python training_q8/neural_v3/evaluate.py --model tiny_tcn --threads 4
+python training_q8/neural_v3/export_tiny_tcn.py
 ```
 
 ## 局限

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import math
 import subprocess
 from pathlib import Path
 from typing import List, Optional, Sequence, Tuple
@@ -19,12 +20,17 @@ def effective_threads(threads: Optional[int] = 0) -> int:
 
 def _core_binary() -> Optional[str]:
     """查找批量核心，支持环境变量和本地 release 构建路径。"""
+    if os.environ.get("PROTSTRUCT_DISABLE_RUST_CORE") == "1":
+        return None
     configured = os.environ.get("PROTSTRUCT_CORE_BIN")
     if configured and Path(configured).is_file():
         return configured
-    root = Path(__file__).resolve().parent.parent
+    package_dir = Path(__file__).resolve().parent
+    root = package_dir.parent
     for name in ("protstruct-core.exe", "protstruct-core"):
         for directory in (
+            package_dir / "bin",
+            root / "protstruct" / "bin",
             root / "rust" / "protstruct_core" / "target" / "release",
             root / "rust" / "protstruct_core" / "bin" / "win",
         ):
@@ -50,6 +56,39 @@ def _run_core(mode: str, payload: str, threads: Optional[int] = 0) -> Optional[s
         )
         return process.stdout
     except (OSError, subprocess.SubprocessError, UnicodeError):
+        return None
+
+
+def predict_q8_rust(sequences: Sequence[str], model_file: str, threads: Optional[int] = 0) -> Optional[List[List[List[float]]]]:
+    """调用 Rust 核心的 Tiny-TCN q8 模式，返回逐序列逐残基概率。"""
+    binary = _core_binary()
+    if not binary or not sequences:
+        return None
+    payload = "".join("%d\t%s\n" % (index, sequence.upper()) for index, sequence in enumerate(sequences))
+    try:
+        process = subprocess.run(
+            [binary, "q8", "--model", model_file, "--threads", str(effective_threads(threads))],
+            input=payload, capture_output=True, check=True, text=True, encoding="utf-8",
+        )
+        matrices = [[[] for _ in sequence] for sequence in sequences]
+        for line in process.stdout.splitlines():
+            fields = line.split("\t")
+            if len(fields) != 10:
+                return None
+            index, position = int(fields[0]), int(fields[1])
+            values = [float(value) for value in fields[2:]]
+            if index < 0 or index >= len(sequences) or position < 0 or position >= len(sequences[index]):
+                return None
+            if matrices[index][position] or not all(math.isfinite(value) for value in values):
+                return None
+            matrices[index][position] = values
+        for sequence, matrix in zip(sequences, matrices):
+            if len(matrix) != len(sequence) or any(len(row) != 8 for row in matrix):
+                return None
+            if any(abs(sum(row) - 1.0) > 1e-4 for row in matrix):
+                return None
+        return matrices
+    except (OSError, subprocess.SubprocessError, UnicodeError, ValueError):
         return None
 
 

@@ -1,6 +1,6 @@
 [package]
 name = "protstruct-search"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 description = "Parallel secondary-structure candidate scorer for protstruct Q8"
 license = "MIT"
