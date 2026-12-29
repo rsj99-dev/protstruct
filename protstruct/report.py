@@ -166,6 +166,11 @@ def _render_structure_contacts(result: AnalysisResult) -> str:
     return "\n".join(lines)
 
 
+def _model_label(model: str) -> str:
+    """返回报告展示用的模型名称。"""
+    return "MS-ResNet-BiGRU" if model.lower() in {"large", "ms_resnet_bigru", "msresbigru"} else "Tiny-TCN"
+
+
 def render_text(result: AnalysisResult) -> str:
     separator = "=" * 78
     thin = "-" * 78
@@ -180,7 +185,7 @@ def render_text(result: AnalysisResult) -> str:
             if result.config.threads == 0
             else "%d configured (%d active)" % (result.config.threads, effective_threads(result.config.threads))
         ),
-        "SS method  : Tiny-TCN Q8 (20-aa one-hot; output %d-state)" % result.items[0].secondary_structure.mode,
+        "SS method  : %s Q8 (20-aa one-hot; output %d-state)" % (_model_label(result.config.model), result.items[0].secondary_structure.mode),
         "Alignment  : center-star + Needleman-Wunsch (BLOSUM62, affine gaps)",
         "Structure  : %s" % ("PDB: %s" % result.config.pdb_path if result.config.pdb_path else "No PDB (sequence-level disulfide/salt-bridge prediction)"),
         thin,
@@ -243,7 +248,7 @@ def render_markdown(result: AnalysisResult) -> str:
         if result.config.threads == 0
         else "%d configured (%d active)" % (result.config.threads, effective_threads(result.config.threads))
     ))
-    lines.append("- Secondary structure: Tiny-TCN Q8 (20-aa one-hot; output %d-state)" % result.items[0].secondary_structure.mode)
+    lines.append("- Secondary structure: %s Q8 (20-aa one-hot; output %d-state)" % (_model_label(result.config.model), result.items[0].secondary_structure.mode))
     lines.append("- Alignment: center-star + Needleman-Wunsch (BLOSUM62)")
     lines.append("")
     lines.append("## 1. Sequence overview")
@@ -331,7 +336,7 @@ def render_json(result: AnalysisResult) -> str:
     payload = {
         "source": result.source,
         "method": {
-            "secondary_structure": "Tiny-TCN Q8 (20-aa one-hot)",
+            "secondary_structure": "%s Q8 (20-aa one-hot)" % _model_label(result.config.model),
             "alignment": "center-star + Needleman-Wunsch (BLOSUM62, affine gap)",
         },
         "config": {

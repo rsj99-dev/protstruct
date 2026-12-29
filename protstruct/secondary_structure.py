@@ -1,4 +1,4 @@
-"""基于 Tiny-TCN Q8 模型的二级结构预测，支持 Q8/Q4/Q3 输出。"""
+"""基于 Tiny-TCN/MS-ResNet-BiGRU 的二级结构预测，支持 Q8/Q4/Q3 输出。"""
 
 from __future__ import annotations
 
@@ -7,7 +7,8 @@ from functools import lru_cache
 from typing import Dict, List, Optional, Sequence
 
 from .q8.alphabet import Q3_LABELS, Q4_LABELS, Q8_LABELS, Q8_NAMES
-from .q8.predictor import Q8Prediction, Q8Predictor
+from .q8.factory import create_q8_predictor
+from .q8.predictor import Q8Prediction
 
 SS_NAMES = dict(Q8_NAMES)
 SS_ORDER = Q8_LABELS
@@ -98,8 +99,8 @@ def _regions_from_chars(chars: Sequence[str]) -> List[Region]:
 
 
 @lru_cache(maxsize=8)
-def _predictor(threads: int = 4, model_dir: Optional[str] = None) -> Q8Predictor:
-    return Q8Predictor(model_dir=model_dir, threads=threads)
+def _predictor(threads: int = 4, model_dir: Optional[str] = None, model: str = "lite"):
+    return create_q8_predictor(model=model, model_dir=model_dir, threads=threads)
 
 
 def _selected_states(prediction: Q8Prediction, states: int) -> str:
@@ -147,15 +148,16 @@ def predict_secondary_structure(
     states: int = 8,
     threads: int = 4,
     model_dir: Optional[str] = None,
+    model: str = "lite",
 ) -> SecondaryStructure:
-    """预测单条序列，默认输出 Q8；可选 Q4/Q3。"""
+    """预测单条序列，默认轻量 Q8；Large 可通过 model="large" 选择。"""
     del min_turn
     sequence = sequence.upper()
     if not sequence:
         return SecondaryStructure("", "", [], mode=states)
     if engine.lower() != "q8":
-        raise ValueError("Only the Tiny-TCN Q8 engine is available in protstruct v0.6.0")
-    prediction = _predictor(threads, model_dir).predict(sequence)
+        raise ValueError("Only the Q8 engine is available in protstruct v1.0.0")
+    prediction = _predictor(threads, model_dir, model).predict(sequence)
     return _postprocess(sequence, prediction, states, min_helix, min_sheet)
 
 
@@ -167,13 +169,14 @@ def predict_secondary_structure_batch(
     states: int = 8,
     threads: int = 4,
     model_dir: Optional[str] = None,
+    model: str = "lite",
 ) -> List[SecondaryStructure]:
     """批量预测，模型只加载一次。"""
     del min_turn
     cleaned = [sequence.upper() for sequence in sequences]
     if any(not sequence for sequence in cleaned):
         raise ValueError("Q8 prediction requires non-empty sequences.")
-    predictor = _predictor(threads, model_dir)
+    predictor = _predictor(threads, model_dir, model)
     predictions = [predictor.predict(sequence) for sequence in cleaned]
     return [
         _postprocess(sequence, prediction, states, min_helix, min_sheet)

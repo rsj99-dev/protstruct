@@ -22,7 +22,7 @@ class Q8PredictorTests(unittest.TestCase):
         self.assertTrue(all(abs(sum(row) - 1.0) < 1e-4 for row in prediction.probabilities))
         self.assertTrue(all(math.isfinite(value) for row in prediction.probabilities for value in row))
         self.assertEqual(predictor.metadata["model"], "q8_tiny_tcn")
-        self.assertEqual(predictor.metadata["model_version"], "0.6.0")
+        self.assertEqual(predictor.metadata["model_version"], "1.0.0")
 
     def test_thread_consistency(self):
         sequence = "ACDEFGHIKLMNPQRSTVWY" * 3
@@ -39,11 +39,16 @@ class Q8PredictorTests(unittest.TestCase):
         self.assertEqual(len(prediction.q8), 20)
 
     def test_stdlib_fallback(self):
+        sequence = "ACDEFGHIKLMNPQRSTVWY" * 3
+        rust = Q8Predictor(threads=1).predict(sequence)
         predictor = Q8Predictor(threads=1)
         with mock.patch("protstruct.rust_core.predict_q8_rust", return_value=None):
-            prediction = predictor.predict("ACDEFGHIKLMNPQRSTVWY")
+            fallback = predictor.predict(sequence)
         self.assertEqual(predictor.backend, "python-stdlib")
-        self.assertEqual(len(prediction.q8), 20)
+        self.assertEqual(fallback.q8, rust.q8)
+        self.assertEqual(fallback.q3, rust.q3)
+        self.assertLess(max(abs(left - right) for row_a, row_b in zip(rust.probabilities, fallback.probabilities)
+                            for left, right in zip(row_a, row_b)), 1e-5)
 
     def test_no_site_packages_required(self):
         code = (

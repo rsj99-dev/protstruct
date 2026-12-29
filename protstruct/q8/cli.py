@@ -8,8 +8,8 @@ import sys
 from typing import List, Optional
 
 from ..fasta import FastaError, read_fasta
+from .factory import MODEL_CHOICES, create_q8_predictor
 from .io import state_string, write_outputs
-from .predictor import DEFAULT_MODEL_DIR, Q8Predictor
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -17,7 +17,9 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
     predict = subparsers.add_parser("predict", help="Predict DSSP-8 labels from protein FASTA")
     predict.add_argument("fasta", help="Input protein FASTA")
-    predict.add_argument("--model", default=str(DEFAULT_MODEL_DIR), help="Q8 model directory")
+    predict.add_argument("--engine", choices=MODEL_CHOICES, default="lite",
+                        help="Prediction engine: lite Tiny-TCN (default) or large ONNX model")
+    predict.add_argument("--model", default=None, help="Model directory override")
     predict.add_argument("--out", default="q8_results", help="Output directory")
     predict.add_argument("--threads", type=int, default=4, help="CPU threads (0-64)")
     predict.add_argument("--format", choices=("all", "fasta", "tsv", "json"), default="all")
@@ -27,7 +29,8 @@ def build_parser() -> argparse.ArgumentParser:
     state = subparsers.add_parser("state", help="Print one sequence's state string")
     state.add_argument("--sequence", required=True)
     state.add_argument("--states", type=int, choices=(8, 4, 3), default=8)
-    state.add_argument("--model", default=str(DEFAULT_MODEL_DIR))
+    state.add_argument("--engine", choices=MODEL_CHOICES, default="lite")
+    state.add_argument("--model", default=None, help="Model directory override")
     state.add_argument("--threads", type=int, default=4)
     state.add_argument("--transition-strength", type=float, default=None)
     return parser
@@ -38,7 +41,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "state":
         try:
-            predictor = Q8Predictor(model_dir=args.model, threads=args.threads, transition_strength=args.transition_strength)
+            predictor = create_q8_predictor(model=args.engine, model_dir=args.model,
+                                            threads=args.threads, transition_strength=args.transition_strength)
             print(state_string(predictor.predict(args.sequence), args.states))
         except (ValueError, RuntimeError, OSError) as exc:
             print("Error: %s" % exc, file=sys.stderr)
@@ -51,7 +55,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         records = read_fasta(args.fasta, max_sequences=None)
         if not records:
             raise FastaError("No sequences found in FASTA")
-        predictor = Q8Predictor(
+        predictor = create_q8_predictor(
+            model=args.engine,
             model_dir=args.model,
             threads=args.threads,
             transition_strength=args.transition_strength,

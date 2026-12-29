@@ -2,18 +2,17 @@
 import json
 import unittest
 
-import numpy as np
-
 from protstruct.q8.io import render_fasta, render_json, render_tsv
 from protstruct.q8.predictor import Q8Prediction
 
 
 class Q8OutputTests(unittest.TestCase):
     def setUp(self):
-        probabilities = np.full((2, 8), (1.0 - 0.6) / 7.0, dtype=np.float32)
-        probabilities[0, 0] = 0.6
-        probabilities[1, 3] = 0.6
-        self.prediction = Q8Prediction("AC", "HE", "HE", "HE", probabilities, probabilities.max(axis=1), "HE")
+        probabilities = [[(1.0 - 0.6) / 7.0] * 8 for _ in range(2)]
+        probabilities[0][0] = 0.6
+        probabilities[1][3] = 0.6
+        confidence = [max(row) for row in probabilities]
+        self.prediction = Q8Prediction("AC", "HE", "HE", "HE", probabilities, confidence, "HE")
 
     def test_fasta(self):
         text = render_fasta([self.prediction], ["seq1"])

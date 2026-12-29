@@ -1,6 +1,6 @@
 [package]
 name = "protstruct-core"
-version = "0.6.0"
+version = "1.0.0"
 edition = "2021"
 description = "Batch alignment, disulfide pairing, and Tiny-TCN Q8 inference core for protstruct"
 license = "MIT"

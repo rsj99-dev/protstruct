@@ -28,7 +28,8 @@ from .figure import plot_consistency
 from .secondary_structure import SecondaryStructure, predict_secondary_structure
 
 _SEARCH_EXPORTS = {"SearchConfig", "SearchHit", "render_hits", "search_database"}
-_Q8_EXPORTS = {"FeatureExtractor", "MultiscaleFeatureExtractor", "Q8Prediction", "Q8Predictor", "Q8_LABELS", "q8_to_q3", "q8_to_q4"}
+_Q8_EXPORTS = {"FeatureExtractor", "LargeQ8Predictor", "MODEL_CHOICES", "MultiscaleFeatureExtractor",
+              "Q8Prediction", "Q8Predictor", "Q8_LABELS", "create_q8_predictor", "q8_to_q3", "q8_to_q4"}
 
 
 def __getattr__(name):
@@ -43,7 +44,7 @@ def __getattr__(name):
         return getattr(q8_module, name)
     raise AttributeError("module %r has no attribute %r" % (__name__, name))
 
-__version__ = "0.6.0"
+__version__ = "1.0.0"
 
 __all__ = [
     "AnalysisConfig",
@@ -52,6 +53,8 @@ __all__ = [
     "ConsistencyScore",
     "FastaError",
     "FeatureExtractor",
+    "LargeQ8Predictor",
+    "MODEL_CHOICES",
     "MultiscaleFeatureExtractor",
     "Q8_LABELS",
     "Q8Prediction",
@@ -65,6 +68,7 @@ __all__ = [
     "analyze_fasta",
     "analyze_records",
     "compute_consistency",
+    "create_q8_predictor",
     "is_supported_fasta",
     "parse_fasta_text",
     "plot_consistency",

@@ -29,6 +29,8 @@ class AnalysisConfig:
     alignment: bool = True
     pdb_path: Optional[str] = None
     threads: int = 0
+    model: str = "lite"
+    model_dir: Optional[str] = None
 
 
 @dataclass
@@ -97,6 +99,8 @@ def analyze_records(
         min_sheet=config.min_sheet,
         states=config.states,
         threads=thread_count,
+        model=config.model,
+        model_dir=config.model_dir,
     )
     disulfide_results = predict_disulfides_batch([
         (record.sequence, secondary.ss, config.min_disulfide_separation, 120)

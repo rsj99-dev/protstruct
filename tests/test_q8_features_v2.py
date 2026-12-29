@@ -7,8 +7,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import numpy as np
-import lightgbm as lgb
+try:
+    import numpy as np
+    import lightgbm as lgb
+except ImportError:  # pragma: no cover - optional legacy feature test
+    raise unittest.SkipTest("FeatureV2 tests require the optional legacy-lightgbm dependencies")
 
 SOFTWARE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SOFTWARE))

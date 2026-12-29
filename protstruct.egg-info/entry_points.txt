@@ -1,3 +1,0 @@
-[console_scripts]
-protstruct = protstruct.cli:main
-protstruct-search = protstruct.search:main

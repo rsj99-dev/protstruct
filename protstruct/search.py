@@ -137,6 +137,8 @@ def _rust_binary() -> Optional[str]:
         return configured
     root = Path(__file__).resolve().parent
     for candidate in (
+        root / "bin" / "protstruct-search.exe",
+        root / "bin" / "protstruct-search",
         root / "rust" / "protstruct_search" / "target" / "release" / "protstruct-search",
         root.parent / "rust" / "protstruct_search" / "target" / "release" / "protstruct-search",
         root.parent / "rust" / "protstruct_search" / "target" / "release" / "protstruct-search.exe",

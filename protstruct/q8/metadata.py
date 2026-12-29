@@ -38,7 +38,7 @@ def validate_feature_metadata(metadata: dict, extractor_metadata: dict) -> None:
 
 
 def validate_tiny_tcn_metadata(metadata: dict) -> None:
-    expected = {"model": "q8_tiny_tcn", "model_type": "tiny_tcn", "model_version": "0.6.0",
+    expected = {"model": "q8_tiny_tcn", "model_type": "tiny_tcn", "model_version": "1.0.0",
                 "input": "20-aa one-hot", "input_alphabet": "ACDEFGHIKLMNPQRSTVWY",
                 "n_classes": 8, "n_blocks": 3, "hidden_channels": 64, "kernel_size": 5,
                 "model_file": "model.bin"}

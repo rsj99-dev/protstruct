@@ -12,13 +12,14 @@ from .analysis import AnalysisConfig, analyze_fasta
 from .consistency import compute_consistency, write_consistency_csv
 from .fasta import FastaError, is_supported_fasta
 from .figure import plot_consistency
+from .q8.factory import MODEL_CHOICES
 from .report import render
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="protstruct",
-        description="Tiny-TCN Q8 protein secondary-structure and multi-sequence alignment tool: default 8-state output, optional 4-state or 3-state, disulfides and salt bridges.",
+        description="Tiny-TCN/MS-ResNet-BiGRU Q8 protein secondary-structure and multi-sequence alignment tool: default 8-state output, optional 4-state or 3-state, disulfides and salt bridges.",
         formatter_class=argparse.RawTextHelpFormatter,
     )
     parser.add_argument("fasta", nargs="?", help="Input FASTA file (.fa/.faa/.fasta; sequence count unlimited)")
@@ -41,6 +42,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Maximum salt-bridge candidates per sequence (default: 8)",
     )
     parser.add_argument("--states", type=int, choices=(8, 4, 3), default=8, help="Output state mode: Q8 (default), Q4, or Q3")
+    parser.add_argument("--model", choices=MODEL_CHOICES, default="lite",
+                        help="Prediction model: lite Tiny-TCN (default) or large MS-ResNet-BiGRU")
+    parser.add_argument("--large-model-dir", help="Optional directory containing the large model.onnx and metadata.json")
     parser.add_argument("--no-alignment", action="store_true", help="Skip multiple-sequence alignment")
     parser.add_argument(
         "--threads", type=int, default=0, metavar="N",
@@ -96,6 +100,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         threads=args.threads,
         pdb_path=args.pdb_path,
         states=args.states,
+        model=args.model,
+        model_dir=args.large_model_dir if args.model == "large" else None,
     )
     try:
         result = analyze_fasta(args.fasta, config=config)
@@ -103,6 +109,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("Error: file not found: %s" % args.fasta, file=sys.stderr)
         return 2
     except (FastaError, ValueError) as exc:
+        print("Error: %s" % exc, file=sys.stderr)
+        return 2
+    except (FileNotFoundError, RuntimeError) as exc:
         print("Error: %s" % exc, file=sys.stderr)
         return 2
 

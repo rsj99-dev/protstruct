@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 import unittest
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:  # pragma: no cover - optional legacy feature test
+    raise unittest.SkipTest("FeatureExtractor tests require the optional numpy dependency")
 
 from protstruct.q8.alphabet import AA_TO_INDEX, PAD_INDEX, normalize_sequence
 from protstruct.q8.features import FeatureExtractor

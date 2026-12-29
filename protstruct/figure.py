@@ -22,6 +22,8 @@ def _plot_binary() -> str:
         return configured
     root = Path(__file__).resolve().parent.parent
     candidates = [
+        root / "protstruct" / "bin" / "protstruct-plot.exe",
+        root / "protstruct" / "bin" / "protstruct-plot",
         root / "rust" / "protstruct_plot" / "target" / "release" / "protstruct-plot",
         root / "rust" / "protstruct_plot" / "target" / "release" / "protstruct-plot.exe",
     ]

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "protstruct"
-version = "0.6.0"
-description = "Tiny-TCN Q8/Q4/Q3 protein secondary-structure prediction, disulfide and salt-bridge analysis, multiple-sequence alignment, consistency scoring, and database search"
+version = "1.0.0"
+description = "Dual-model Tiny-TCN and MS-ResNet-BiGRU Q8/Q4/Q3 protein secondary-structure prediction, disulfide and salt-bridge analysis, multiple-sequence alignment, consistency scoring, and database search"
 readme = "README.md"
 requires-python = ">=3.8"
 authors = [{ name = "rsj99-dev", email = "rsj99@126.com" }]
@@ -21,7 +21,8 @@ dependencies = []
 
 [project.optional-dependencies]
 legacy-lightgbm = ["numpy>=1.21", "lightgbm>=4.0", "scikit-learn>=1.0", "joblib>=1.0"]
-q8-training = ["torch>=2.4", "numpy>=1.21", "scikit-learn>=1.0", "joblib>=1.0"]
+large = ["numpy>=1.21", "onnxruntime>=1.16"]
+q8-training = ["torch>=2.4", "numpy>=1.21", "scikit-learn>=1.0", "joblib>=1.0", "onnx>=1.16"]
 
 [project.scripts]
 protstruct = "protstruct.cli:main"
@@ -34,4 +35,4 @@ Repository = "https://github.com/rsj99-dev/protstruct"
 include = ["protstruct*"]
 
 [tool.setuptools.package-data]
-protstruct = ["data/*", "q8/*.json", "models/q8_tiny_tcn/*", "bin/*"]
+protstruct = ["data/*", "q8/*.json", "models/q8_tiny_tcn/*", "models/q8_large_msresbigru/*", "bin/*"]
